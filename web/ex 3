@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flipkart-Style Checkout</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f1f3f6;
+}
+header {
+    background: #2874f0;
+    color: #fff;
+    padding: 15px;
+    font-size: 22px;
+}
+.container {
+    display: flex;
+    padding: 20px;
+}
+.products {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 15px;
+    flex: 3;
+}
+.product {
+    background: #fff;
+    padding: 10px;
+    border-radius: 4px;
+    text-align: center;
+}
+.product button {
+    background: #ff9f00;
+    border: none;
+    padding: 8px;
+    width: 100%;
+    cursor: pointer;
+}
+.checkout {
+    display: none;
+    flex: 4;
+}
+.step {
+    display: none;
+    background: #fff;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+.step.active {
+    display: block;
+}
+.progress {
+    display: flex;
+    margin-bottom: 15px;
+}
+.progress div {
+    flex: 1;
+    padding: 10px;
+    background: #ddd;
+    text-align: center;
+}
+.progress .done {
+    background: #2874f0;
+    color: #fff;
+}
+.summary {
+    background: #fff;
+    padding: 15px;
+    margin-left: 20px;
+    flex: 2;
+}
+input, select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+button {
+    background: #2874f0;
+    color: white;
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+}
+.error {
+    color: red;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<header>Flipkart Checkout Demo</header>
+
+<div class="container">
+    <!-- PRODUCT LIST -->
+    <div class="products" id="products">
+        <script>
+            for(let i=1;i<=10;i++){
+                document.write(`
+                    <div class="product">
+                        <h4>Product ${i}</h4>
+                        <p>₹${i*999}</p>
+                        <button onclick="startCheckout(${i*999})">Add to Cart</button>
+                    </div>
+                `);
+            }
+        </script>
+    </div>
+
+    <!-- CHECKOUT -->
+    <div class="checkout" id="checkout">
+        <div class="progress">
+            <div id="p1">Shipping</div>
+            <div id="p2">Billing</div>
+            <div id="p3">Payment</div>
+        </div>
+
+        <!-- SHIPPING -->
+        <div class="step active" id="step1">
+            <h3>Shipping Info</h3>
+            <input id="name" placeholder="Full Name">
+            <input id="phone" placeholder="Phone (+91XXXXXXXXXX)">
+            <select id="country">
+                <option value="">Country</option>
+                <option value="IN">India</option>
+                <option value="US">USA</option>
+            </select>
+            <input id="postal" placeholder="Postal Code">
+            <div class="error" id="shipErr"></div>
+            <button onclick="validateShipping()">Next</button>
+        </div>
+
+        <!-- BILLING -->
+        <div class="step" id="step2">
+            <h3>Billing Info</h3>
+            <input id="address" placeholder="Billing Address">
+            <div class="error" id="billErr"></div>
+            <button onclick="goBack(1)">Back</button>
+            <button onclick="validateBilling()">Next</button>
+        </div>
+
+        <!-- PAYMENT -->
+        <div class="step" id="step3">
+            <h3>Payment</h3>
+            <input id="card" placeholder="Card Number">
+            <input id="exp" placeholder="MM/YY">
+            <input id="cvv" placeholder="CVV">
+            <div class="error" id="payErr"></div>
+            <button onclick="goBack(2)">Back</button>
+            <button onclick="validatePayment()">Pay</button>
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary" id="summary">
+        <h3>Order Summary</h3>
+        <p id="total">Total: ₹0</p>
+        <p id="sname"></p>
+        <p id="sphone"></p>
+        <p id="scountry"></p>
+    </div>
+</div>
+
+<script>
+let amount = 0;
+
+function startCheckout(price){
+    amount = price;
+    document.getElementById("total").innerText = "Total: ₹" + amount;
+    document.getElementById("products").style.display="none";
+    document.getElementById("checkout").style.display="flex";
+}
+
+function validateShipping(){
+    let phone = phoneRegex();
+    let postal = postalRegex();
+    if(!phone || !postal){
+        shipErr.innerText="Invalid phone or postal code";
+        return;
+    }
+    p1.classList.add("done");
+    step1.classList.remove("active");
+    step2.classList.add("active");
+    updateSummary();
+}
+
+function validateBilling(){
+    if(address.value===""){
+        billErr.innerText="Address required";
+        return;
+    }
+    p2.classList.add("done");
+    step2.classList.remove("active");
+    step3.classList.add("active");
+}
+
+function validatePayment(){
+    if(!luhn(card.value)){
+        payErr.innerText="Invalid card number";
+        return;
+    }
+    if(!checkExpiry()){
+        payErr.innerText="Card expired";
+        return;
+    }
+    p3.classList.add("done");
+    alert("Payment Successful!");
+}
+
+function phoneRegex(){
+    if(country.value==="IN")
+        return /^\+91\d{10}$/.test(phone.value);
+    if(country.value==="US")
+        return /^\+1\d{10}$/.test(phone.value);
+    return false;
+}
+
+function postalRegex(){
+    if(country.value==="IN")
+        return /^\d{6}$/.test(postal.value);
+    if(country.value==="US")
+        return /^\d{5}$/.test(postal.value);
+    return false;
+}
+
+function luhn(num){
+    let sum=0,alt=false;
+    for(let i=num.length-1;i>=0;i--){
+        let n=parseInt(num[i]);
+        if(alt){n*=2;if(n>9)n-=9;}
+        sum+=n; alt=!alt;
+    }
+    return sum%10===0;
+}
+
+function checkExpiry(){
+    let [m,y]=exp.value.split("/");
+    let d=new Date(`20${y}`,m);
+    return d>new Date();
+}
+
+function updateSummary(){
+    sname.innerText="Name: "+name.value;
+    sphone.innerText="Phone: "+phone.value;
+    scountry.innerText="Country: "+country.value;
+}
+
+function goBack(step){
+    document.querySelectorAll(".step").forEach(s=>s.classList.remove("active"));
+    document.getElementById("step"+step).classList.add("active");
+}
+</script>
+
+</body>
+</html>
